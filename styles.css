@@ -158,7 +158,7 @@ body::before {
   bottom: 0;
   width: 50.5%;
   z-index: 10;
-  background-image: url('assets/velvet-curtain.jpg');
+  background-image: var(--curtain-img, url('assets/velvet-curtain.jpg'));
   background-size: cover;
   background-position: center;
   box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.72), 0 0 50px rgba(0, 0, 0, 0.85);
@@ -1388,5 +1388,107 @@ body::before {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+
+/* ==========================================================================
+   SUPPORT / COMPLAINTS FORM, CHECKOUT FORM & LOUPE GALLERY THUMBS
+   ========================================================================== */
+.support-card {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 34px);
+  border-radius: 26px;
+  background: linear-gradient(155deg, var(--surface-card), var(--surface-card-dark));
+  border: 1px solid rgba(252, 230, 157, 0.3);
+  box-shadow: var(--shadow-royal);
+}
+
+.support-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.support-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 740px) {
+  .support-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.field-input {
+  width: 100%;
+  padding: 11px 14px;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(252, 230, 157, 0.28);
+  background: rgba(12, 0, 2, 0.52);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.25s ease;
+}
+
+.field-input:focus {
+  border-color: var(--gold-leaf);
+}
+
+.field-input::placeholder {
+  color: rgba(227, 214, 192, 0.45);
+}
+
+.checkout-form {
+  display: grid;
+  gap: 8px;
+}
+
+.loupe-gallery-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.loupe-thumb-btn {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(252, 230, 157, 0.28);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.loupe-thumb-btn.active {
+  border-color: var(--gold-leaf);
+  transform: scale(1.06);
+}
+
+.loupe-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 

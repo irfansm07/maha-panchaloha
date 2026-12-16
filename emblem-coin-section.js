@@ -31,49 +31,54 @@
     bronze: '#c98b52',
   };
 
-  // Strictly Maha Panchaloha brand crest & Maha Panchaloha products
-  const SUBJECTS = {
-    crest: {
-      logoSrc: 'assets/brand-logo.jpg',
-      topText: 'MAHA PANCHALOHA',
-      bottomText: 'FIVE METALS',
-      leftText: 'PURE GLOW',
-      rightText: 'HANDCRAFTED',
-      tagline: 'ROYAL SEAL',
-    },
-    collar: {
-      logoSrc: 'assets/necklace-maharani.jpg',
-      topText: 'MAHARANI COLLAR',
-      bottomText: 'HERITAGE',
-      leftText: 'EMERALD',
-      rightText: 'RUBY DROP',
-      tagline: 'MAHA PANCHALOHA',
-    },
-    ring: {
-      logoSrc: 'assets/hero-ring.jpg',
-      topText: 'MAHARAJA RING',
-      bottomText: 'LOTUS CUT',
-      leftText: 'SOLID CORE',
-      rightText: 'ZERO FADE',
-      tagline: 'MAHA PANCHALOHA',
-    },
-    bangles: {
-      logoSrc: 'assets/bangles-sovereign.jpg',
-      topText: 'SOVEREIGN KADA',
-      bottomText: 'SET OF 2',
-      leftText: 'FACETED',
-      rightText: 'SKIN SAFE',
-      tagline: 'MAHA PANCHALOHA',
-    },
-    chakra: {
-      logoSrc: 'assets/pendant-chakra.jpg',
-      topText: 'SACRED CHAKRA',
-      bottomText: 'MANDALA',
-      leftText: '5 METALS',
-      rightText: 'BLESSED',
-      tagline: 'MAHA PANCHALOHA',
-    },
-  };
+  // Dynamically load Maha Panchaloha brand crest & visible products from MahaStore
+  function buildSubjects() {
+    const store = window.MahaStore ? window.MahaStore.load() : null;
+    const brandSrc = store?.sitePhotos?.brandLogo || 'assets/brand-logo.jpg';
+    const subjects = {
+      crest: {
+        label: 'Brand Crest',
+        logoSrc: brandSrc,
+        topText: 'MAHA PANCHALOHA',
+        bottomText: 'FIVE METALS',
+        leftText: 'PURE GLOW',
+        rightText: 'HANDCRAFTED',
+        tagline: 'ROYAL SEAL',
+      },
+    };
+    const products = (store?.products || []).filter((p) => p.visible !== false).slice(0, 6);
+    products.forEach((p) => {
+      subjects[p.id] = {
+        label: p.title.split(' ').slice(0, 2).join(' '),
+        logoSrc: p.image,
+        topText: p.title.toUpperCase().slice(0, 18),
+        bottomText: (p.tag || 'HERITAGE').toUpperCase().slice(0, 12),
+        leftText: '5 METALS',
+        rightText: 'SOLID GOLD',
+        tagline: 'MAHA PANCHALOHA',
+      };
+    });
+    return subjects;
+  }
+
+  let SUBJECTS = buildSubjects();
+  let activeSubjectKey = 'crest';
+
+  function renderSubjectPills() {
+    if (!subjectGroup) return;
+    subjectGroup.innerHTML = Object.entries(SUBJECTS).map(([key, cfg]) => `
+      <button type="button" class="filter-pill ${key === activeSubjectKey ? 'active' : ''}" data-coin-subject="${key}">${cfg.label}</button>
+    `).join('');
+
+    subjectGroup.querySelectorAll('[data-coin-subject]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSubjectKey = btn.dataset.coinSubject;
+        subjectGroup.querySelectorAll('[data-coin-subject]').forEach((b) => b.classList.toggle('active', b === btn));
+        strikeCoin(activeSubjectKey);
+        spin = { start: performance.now(), from: -Math.PI * 2, dur: 1500 };
+      });
+    });
+  }
 
   // Adaptive resolution keeps smartphones silky-smooth while looking sharp on desktop
   const SIZE = window.innerWidth < 640 ? 1024 : 1536;
@@ -676,13 +681,12 @@
     }
   }
 
-  // Controls
-  subjectGroup?.querySelectorAll('[data-coin-subject]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      subjectGroup.querySelectorAll('[data-coin-subject]').forEach((b) => b.classList.toggle('active', b === btn));
-      strikeCoin(btn.dataset.coinSubject);
-      spin = { start: performance.now(), from: -Math.PI * 2, dur: 1500 };
-    });
+  renderSubjectPills();
+  window.addEventListener('storage', () => {
+    SUBJECTS = buildSubjects();
+    if (!SUBJECTS[activeSubjectKey]) activeSubjectKey = 'crest';
+    renderSubjectPills();
+    strikeCoin(activeSubjectKey);
   });
 
   metalGroup?.querySelectorAll('[data-coin-metal]').forEach((btn) => {

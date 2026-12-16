@@ -24,7 +24,7 @@
     <!-- Quiet-Luxury Entrance Seal -->
     <div class="curtain-prompt" id="curtainPrompt">
       <div class="curtain-monogram">
-        <img src="assets/brand-logo.jpg" alt="" />
+        <img src="assets/brand-logo.jpg" alt="" class="js-brand-logo" />
       </div>
       <p class="curtain-kicker">THE ROYAL FIVE-METAL HOUSE</p>
       <h2 class="curtain-brand">MAHA PANCHALOHA</h2>
@@ -37,7 +37,7 @@
     <!-- Full-Bleed Cinema Campaign Poster -->
     <div class="grand-poster" id="grandPoster">
       <div class="poster-aura" aria-hidden="true"></div>
-      <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="poster-logo" />
+      <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="poster-logo js-brand-logo" />
       <p class="poster-tagline">FIVE SACRED METALS · ETERNAL GOLD GLOW</p>
       <span class="poster-line" aria-hidden="true"></span>
       <p class="poster-sub">Handcrafted Heritage Fine Jewellery</p>
@@ -51,7 +51,7 @@
   <header class="navbar-wrap">
     <nav class="navbar" id="navbar" aria-label="Main Navigation">
       <a href="#top" class="brand-logo">
-        <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery Crest" class="nav-crest-img" />
+        <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery Crest" class="nav-crest-img js-brand-logo" />
         <span class="brand-wordmark">
           <span class="brand-name">MAHA PANCHALOHA</span>
           <span class="brand-sub">Jewellery</span>
@@ -62,7 +62,7 @@
         <li><a href="#highlight">Highlight</a></li>
         <li><a href="#metals">5 Metals</a></li>
         <li><a href="#collection">Jewellery</a></li>
-        <li><a href="#story">Craft</a></li>
+        <li><a href="#contact">Help</a></li>
       </ul>
 
       <div class="nav-actions">
@@ -86,7 +86,7 @@
     <section class="hero">
       <div class="container">
         <div class="hero-center-crest">
-          <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="hero-main-logo" />
+          <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="hero-main-logo js-brand-logo" />
           <span class="hero-crest-sheen" aria-hidden="true"></span>
         </div>
 
@@ -165,20 +165,7 @@
             </div>
           </div>
 
-          <div class="hero-thumb-switcher" role="group" aria-label="Switch Featured Piece">
-            <button type="button" class="hero-thumb-btn active" data-hero-index="1">
-              <img src="assets/necklace-maharani.jpg" alt="" />
-              <span>Collar</span>
-            </button>
-            <button type="button" class="hero-thumb-btn" data-hero-index="0">
-              <img src="assets/hero-ring.jpg" alt="" />
-              <span>Ruby Ring</span>
-            </button>
-            <button type="button" class="hero-thumb-btn" data-hero-index="3">
-              <img src="assets/earrings-celestial.jpg" alt="" />
-              <span>Jhumkas</span>
-            </button>
-          </div>
+          <div class="hero-thumb-switcher" id="heroThumbSwitcher" role="group" aria-label="Switch Featured Piece"></div>
         </div>
         </div>
       </div>
@@ -290,7 +277,7 @@
     <section class="section" id="story">
       <div class="container story-grid">
         <div class="story-frame reveal">
-          <img src="assets/craft-atelier.jpg" alt="Master artisan pouring glowing Panchaloha metal in our workshop" />
+          <img src="assets/craft-atelier.jpg" id="craftAtelierImg" alt="Master artisan pouring glowing Panchaloha metal in our workshop" />
           <div class="story-caption">
             <strong>Hand-Poured in Small Batches</strong> — Molten five-metal gold poured into carved stone molds.
           </div>
@@ -332,6 +319,55 @@
 
           <a href="#collection" class="btn btn-gold">Explore Collection</a>
         </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         CUSTOMER SUPPORT: MESSAGES, QUERIES & COMPLAINTS
+         ================================================================ -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Direct Maison Support</span>
+          <h2 class="display-title">
+            Questions, Orders &amp; <span class="gold-foil">Care</span>
+          </h2>
+          <p class="lead-copy">
+            Have a question, custom jewellery request, or complaint? Send us a message directly — our team checks every note.
+          </p>
+        </div>
+
+        <form class="support-card reveal" id="inquiryForm">
+          <div class="support-type-pills" id="inquiryTypePills" role="group" aria-label="Message Type">
+            <button type="button" class="filter-pill active" data-inq-type="Message">Message</button>
+            <button type="button" class="filter-pill" data-inq-type="Query">Order Query</button>
+            <button type="button" class="filter-pill" data-inq-type="Complaint">Complaint</button>
+          </div>
+
+          <div class="support-fields">
+            <div>
+              <label class="field-label" for="inqName">Your Name</label>
+              <input class="field-input" id="inqName" type="text" required placeholder="e.g. Lakshmi Devi" />
+            </div>
+            <div>
+              <label class="field-label" for="inqPhone">Phone / WhatsApp</label>
+              <input class="field-input" id="inqPhone" type="tel" required placeholder="e.g. +91 98401 22418" />
+            </div>
+            <div>
+              <label class="field-label" for="inqOrderRef">Order ID (Optional)</label>
+              <input class="field-input" id="inqOrderRef" type="text" placeholder="e.g. MP-1042" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label class="field-label" for="inqMessage">Your Message / Query / Complaint</label>
+            <textarea class="field-input" id="inqMessage" rows="3" required placeholder="Write your question, custom size request, or complaint clearly here..."></textarea>
+          </div>
+
+          <div style="margin-top:18px;display:flex;justify-content:center;">
+            <button type="submit" class="btn btn-gold">Send Message to Maison</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -383,15 +419,17 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="brand-logo">
-        <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="nav-crest-img" />
+        <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="nav-crest-img js-brand-logo" />
         <span class="brand-wordmark">
           <span class="brand-name">MAHA PANCHALOHA JEWELLERY</span>
           <span class="brand-sub">Five Sacred Metals · Forever Radiant</span>
         </span>
       </div>
-      <button type="button" class="btn btn-velvet" id="replayCurtainBtn" style="padding:10px 18px;min-height:40px;font-size:0.82rem;">
-        Replay Grand Curtain
-      </button>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <button type="button" class="btn btn-velvet" id="replayCurtainBtn" style="padding:10px 18px;min-height:40px;font-size:0.82rem;">
+          Replay Grand Curtain
+        </button>
+      </div>
     </div>
   </footer>
 
@@ -402,10 +440,13 @@
   <div class="modal" id="quickModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close close-up">&times;</button>
     <div class="modal-grid">
-      <div class="loupe-stage" id="loupeStage">
-        <img id="modalPhoto" src="" alt="" />
-        <div class="loupe-lens" id="loupeLens"></div>
-        <span class="loupe-tip">Touch &amp; slide finger to zoom 2.4×</span>
+      <div>
+        <div class="loupe-stage" id="loupeStage">
+          <img id="modalPhoto" src="" alt="" />
+          <div class="loupe-lens" id="loupeLens"></div>
+          <span class="loupe-tip">Touch &amp; slide finger to zoom 2.4×</span>
+        </div>
+        <div class="loupe-gallery-thumbs" id="loupeGalleryThumbs"></div>
       </div>
 
       <div>
@@ -445,14 +486,21 @@
         <span style="color:var(--champagne);">Total</span>
         <span class="bag-total-price" id="bagTotal">₹0</span>
       </div>
-      <button type="button" class="btn btn-gold" id="checkoutBtn" style="width:100%;">
-        Reserve My Jewellery
-      </button>
+      <form id="checkoutForm" class="checkout-form">
+        <input class="field-input" id="orderName" type="text" required placeholder="Your Full Name" />
+        <input class="field-input" id="orderPhone" type="tel" required placeholder="Phone / WhatsApp Number" />
+        <input class="field-input" id="orderAddress" type="text" required placeholder="Village / Town &amp; Full Address" />
+        <input class="field-input" id="orderNote" type="text" placeholder="Size or gift note (optional)" />
+        <button type="submit" class="btn btn-gold" id="checkoutBtn" style="width:100%;">
+          Confirm Jewellery Order
+        </button>
+      </form>
     </div>
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="store.js"></script>
   <script src="atmosphere-3d.js"></script>
   <script src="app.js"></script>
   <script type="module" src="emblem-coin-section.js"></script>

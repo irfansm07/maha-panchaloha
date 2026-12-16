@@ -1,5 +1,7 @@
 /* ==========================================================================
-   MAHA PANCHALOHA JEWELLERY — Curtain Reveal, Mobile Touch 3D & Velvet Themes
+   MAHA PANCHALOHA JEWELLERY — Live Synchronized Storefront Logic
+   Reads Categories, Product Slots, Multi-Photo Galleries & Site Photos from
+   MahaStore, and saves real Customer Orders + Queries/Complaints instantly.
    ========================================================================== */
 
 (function () {
@@ -38,63 +40,36 @@
     }
   ];
 
-  const JEWELRY = [
-    {
-      id: 'maharaja-ring', title: 'Maharaja Lotus Ring', category: 'rings', categoryLabel: 'Ring',
-      tag: 'Best Seller', subtitle: 'Carved temple lotus with faceted red ruby',
-      inr: 18500, usd: 225, image: 'assets/hero-ring.jpg',
-      specs: 'Solid 5-metal alloy · Faceted ruby · Velvet box included'
-    },
-    {
-      id: 'maharani-collar', title: 'Maharani Royal Collar', category: 'necklaces', categoryLabel: 'Necklace',
-      tag: 'Crownpiece', subtitle: 'Architectural gold links with emerald & ruby drops',
-      inr: 46000, usd: 560, image: 'assets/necklace-maharani.jpg',
-      specs: 'Hand-linked royal collar · Emerald & ruby stones · Adjustable chain'
-    },
-    {
-      id: 'sovereign-bangles', title: 'Sovereign Kada Pair', category: 'bangles', categoryLabel: 'Bangles',
-      tag: 'Set of 2', subtitle: 'Thick faceted royal kadas with brushed satin glow',
-      inr: 29000, usd: 350, image: 'assets/bangles-sovereign.jpg',
-      specs: 'Pair of 2 solid bangles · Comfort interior · Lifetime polish care'
-    },
-    {
-      id: 'celestial-jhumkas', title: 'Celestial Pearl Jhumkas', category: 'earrings', categoryLabel: 'Earrings',
-      tag: 'Featherlight', subtitle: 'Sculpted faceted domes with luminous pearl drops',
-      inr: 16200, usd: 195, image: 'assets/earrings-celestial.jpg',
-      specs: 'Natural pearls · Comfortable push-back posts · Engraved goldwork'
-    },
-    {
-      id: 'sacred-chakra', title: 'Sacred Chakra Medallion', category: 'necklaces', categoryLabel: 'Necklace',
-      tag: 'Signature', subtitle: 'Carved mandala pendant with emerald center stone',
-      inr: 22400, usd: 270, image: 'assets/pendant-chakra.jpg',
-      specs: 'Braided gold-tone chain · Square emerald · Carved mandala'
-    },
-    {
-      id: 'lotus-signet', title: 'Lotus Sovereign Band', category: 'rings', categoryLabel: 'Ring',
-      tag: 'Everyday', subtitle: 'Sleek brushed-gold signet band for daily wear',
-      inr: 12800, usd: 155, image: 'assets/ring-lotus.jpg',
-      specs: 'Satin brushed bevels · Waterproof solid alloy · All sizes'
-    }
-  ];
-
+  let storeData = window.MahaStore.load();
   let currency = 'INR';
   let activeFilter = 'all';
   let carouselIndex = 1;
+  let currentHeroIdx = 0;
   let cart = [];
   let modalProduct = null;
+  let inquiryType = 'Message';
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
+  function getVisibleProducts() {
+    return (storeData.products || []).filter((p) => p.visible !== false);
+  }
+
+  function getCategoryLabel(catId) {
+    const found = (storeData.categories || []).find((c) => c.id === catId);
+    return found ? found.name : catId;
+  }
+
   const formatPrice = (item) =>
     currency === 'INR'
-      ? '₹' + item.inr.toLocaleString('en-IN')
-      : '$' + item.usd.toLocaleString('en-US');
+      ? '₹' + Number(item.inr || 0).toLocaleString('en-IN')
+      : '$' + Number(item.usd || 0).toLocaleString('en-US');
 
   const formatAmount = (inr, usd) =>
     currency === 'INR'
-      ? '₹' + inr.toLocaleString('en-IN')
-      : '$' + usd.toLocaleString('en-US');
+      ? '₹' + Number(inr || 0).toLocaleString('en-IN')
+      : '$' + Number(usd || 0).toLocaleString('en-US');
 
   let toastTimer;
   function showToast(msg) {
@@ -102,11 +77,25 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Apply Site & Brand Photos managed via Admin Portal
+  function applySitePhotos() {
+    const sp = storeData.sitePhotos || {};
+    if (sp.brandLogo) {
+      $$('.js-brand-logo').forEach((img) => { img.src = sp.brandLogo; });
+    }
+    if (sp.velvetCurtain) {
+      document.documentElement.style.setProperty('--curtain-img', `url('${sp.velvetCurtain}')`);
+    }
+    if (sp.craftAtelier && $('#craftAtelierImg')) {
+      $('#craftAtelierImg').src = sp.craftAtelier;
+    }
   }
 
   // ========================================================================
-  // 1. OLD-THEME VELVET CURTAIN -> GRAND MAHA PANCHALOHA POSTER -> ZOOM OUT
+  // 1. VELVET CURTAIN -> GRAND POSTER -> ZOOM OUT
   // ========================================================================
   const curtainStage = $('#curtainStage');
   let curtainTriggered = false;
@@ -120,20 +109,9 @@
   function triggerCurtainSequence() {
     if (curtainTriggered) return;
     curtainTriggered = true;
-
-    // Step 1: Part the heavy pleated old-theme curtains
     curtainStage.classList.add('curtain-open');
-
-    // Step 2: Reveal the Grand Maha Panchaloha Poster in center stage
-    posterTimers.push(setTimeout(() => {
-      curtainStage.classList.add('poster-active');
-    }, 260));
-
-    // Step 3: Zoom the poster out dramatically and reveal the live website
-    posterTimers.push(setTimeout(() => {
-      curtainStage.classList.add('poster-zoomout');
-    }, 1850));
-
+    posterTimers.push(setTimeout(() => curtainStage.classList.add('poster-active'), 260));
+    posterTimers.push(setTimeout(() => curtainStage.classList.add('poster-zoomout'), 1850));
     posterTimers.push(setTimeout(() => {
       curtainStage.classList.add('is-done');
       document.body.classList.remove('curtain-locked');
@@ -149,37 +127,30 @@
   }
 
   if (curtainStage) {
-    // Open curtain on ANY user touch, click, scroll, wheel, or key press
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((evt) => {
       curtainStage.addEventListener(evt, triggerCurtainSequence, { passive: true });
     });
-    window.addEventListener('wheel', () => {
-      if (!curtainTriggered) triggerCurtainSequence();
-    }, { passive: true });
-    window.addEventListener('touchmove', () => {
-      if (!curtainTriggered) triggerCurtainSequence();
-    }, { passive: true });
+    window.addEventListener('wheel', () => { if (!curtainTriggered) triggerCurtainSequence(); }, { passive: true });
+    window.addEventListener('touchmove', () => { if (!curtainTriggered) triggerCurtainSequence(); }, { passive: true });
   }
 
   $('#replayCurtainBtn')?.addEventListener('click', resetCurtainSequence);
 
   // ========================================================================
-  // 2. CHANGEABLE REAL VELVET BACKDROP THEME SWITCHER
+  // 2. CHANGEABLE VELVET BACKDROP THEME
   // ========================================================================
   $$('#themeSwitcherBar .theme-dot-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const theme = btn.dataset.theme;
       document.body.dataset.theme = theme;
       $$('#themeSwitcherBar .theme-dot-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      if (typeof window.setAtmosphereTheme === 'function') {
-        window.setAtmosphereTheme(theme);
-      }
+      if (typeof window.setAtmosphereTheme === 'function') window.setAtmosphereTheme(theme);
       showToast(`Backdrop changed to ${btn.textContent.trim()}`);
     });
   });
 
   // ========================================================================
-  // 3. HERO 3D ARCH + MOBILE-FRIENDLY SWITCHER
+  // 3. HERO 3D ARCH + DYNAMIC HERO SWITCHER
   // ========================================================================
   const heroArch = $('#heroArchFrame');
   if (heroArch) {
@@ -197,36 +168,65 @@
     });
   }
 
-  let currentHeroIdx = 1;
+  function getHeroFeaturedList() {
+    const visible = getVisibleProducts();
+    const featured = visible.filter((p) => p.featuredInHero);
+    return (featured.length >= 2 ? featured : visible).slice(0, 4);
+  }
+
+  function renderHeroThumbSwitcher() {
+    const list = getHeroFeaturedList();
+    const wrap = $('#heroThumbSwitcher');
+    if (!wrap || !list.length) return;
+    if (currentHeroIdx >= list.length) currentHeroIdx = 0;
+
+    wrap.innerHTML = list.map((item, idx) => `
+      <button type="button" class="hero-thumb-btn ${idx === currentHeroIdx ? 'active' : ''}" data-hero-index="${idx}">
+        <img src="${item.image}" alt="" />
+        <span>${item.title.split(' ').slice(0, 2).join(' ')}</span>
+      </button>
+    `).join('');
+
+    wrap.querySelectorAll('.hero-thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => updateHeroShowcase(Number(btn.dataset.heroIndex)));
+    });
+    updateHeroShowcase(currentHeroIdx);
+  }
+
   function updateHeroShowcase(idx) {
-    currentHeroIdx = idx;
-    const item = JEWELRY[idx] || JEWELRY[1];
+    const list = getHeroFeaturedList();
+    if (!list.length) return;
+    currentHeroIdx = idx % list.length;
+    const item = list[currentHeroIdx];
     $('#heroArchPhoto').src = item.image;
     $('#heroArchPhoto').alt = item.title;
-    $('#heroPieceTag').textContent = item.tag;
+    $('#heroPieceTag').textContent = item.tag || getCategoryLabel(item.category);
     $('#heroPieceTitle').textContent = item.title;
     $('#heroPiecePrice').textContent = formatPrice(item);
 
-    $$('.hero-thumb-btn').forEach((b) => {
-      b.classList.toggle('active', Number(b.dataset.heroIndex) === idx);
+    $$('#heroThumbSwitcher .hero-thumb-btn').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.heroIndex) === currentHeroIdx);
     });
   }
-
-  $$('.hero-thumb-btn').forEach((btn) => {
-    btn.addEventListener('click', () => updateHeroShowcase(Number(btn.dataset.heroIndex)));
-  });
 
   // ========================================================================
   // 4. RESPONSIVE TOUCH-SWIPE 3D CAROUSEL
   // ========================================================================
   function renderCarousel() {
+    const list = getVisibleProducts();
     const track = $('#carouselTrack');
-    track.innerHTML = JEWELRY.map((item, idx) => `
+    if (!list.length) {
+      track.innerHTML = '';
+      return;
+    }
+    if (carouselIndex >= list.length) carouselIndex = 0;
+
+    track.innerHTML = list.map((item, idx) => `
       <article class="carousel-slide" data-slide="${idx}">
         <img src="${item.image}" alt="${item.title}" class="carousel-slide-img" />
         <div class="carousel-slide-info">
           <div>
-            <small style="color:var(--gold-bright);text-transform:uppercase;letter-spacing:0.14em;font-size:0.65rem;">${item.categoryLabel}</small>
+            <small style="color:var(--gold-bright);text-transform:uppercase;letter-spacing:0.14em;font-size:0.65rem;">${getCategoryLabel(item.category)}</small>
             <h3>${item.title}</h3>
           </div>
           <span>${formatPrice(item)}</span>
@@ -238,7 +238,7 @@
       slide.addEventListener('click', () => {
         const idx = Number(slide.dataset.slide);
         if (idx === carouselIndex) {
-          openLoupeModal(JEWELRY[idx].id);
+          openLoupeModal(list[idx].id);
         } else {
           carouselIndex = idx;
           layoutCarousel();
@@ -250,8 +250,10 @@
   }
 
   function layoutCarousel() {
+    const list = getVisibleProducts();
     const slides = $$('#carouselTrack .carousel-slide');
     const total = slides.length;
+    if (!total) return;
     const isMobile = window.innerWidth < 640;
     const stepX = isMobile ? Math.min(window.innerWidth * 0.44, 175) : 275;
 
@@ -279,25 +281,27 @@
       }
     });
 
-    const active = JEWELRY[carouselIndex];
-    $('#spotlightCat').textContent = `${active.categoryLabel} · ${active.tag}`;
-    $('#spotlightTitle').textContent = active.title;
-    $('#spotlightSub').textContent = active.subtitle;
-    $('#spotlightPrice').textContent = formatPrice(active);
+    const active = list[carouselIndex] || list[0];
+    if (active) {
+      $('#spotlightCat').textContent = `${getCategoryLabel(active.category)} · ${active.tag}`;
+      $('#spotlightTitle').textContent = active.title;
+      $('#spotlightSub').textContent = active.subtitle;
+      $('#spotlightPrice').textContent = formatPrice(active);
+    }
   }
 
-  // Touch Swipe Support on Carousel Stage for Villagers on Phones
   const carouselStage = $('#carouselStage');
   let touchStartX = 0;
   if (carouselStage) {
-    carouselStage.addEventListener('touchstart', (e) => {
-      touchStartX = e.touches[0].clientX;
-    }, { passive: true });
+    carouselStage.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
     carouselStage.addEventListener('touchend', (e) => {
+      const list = getVisibleProducts();
+      if (!list.length) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       if (Math.abs(dx) > 36) {
-        if (dx < 0) carouselIndex = (carouselIndex + 1) % JEWELRY.length;
-        else carouselIndex = (carouselIndex - 1 + JEWELRY.length) % JEWELRY.length;
+        carouselIndex = dx < 0
+          ? (carouselIndex + 1) % list.length
+          : (carouselIndex - 1 + list.length) % list.length;
         layoutCarousel();
       }
     }, { passive: true });
@@ -306,17 +310,28 @@
   window.addEventListener('resize', layoutCarousel);
 
   $('#prevSlideBtn').addEventListener('click', () => {
-    carouselIndex = (carouselIndex - 1 + JEWELRY.length) % JEWELRY.length;
+    const list = getVisibleProducts();
+    if (!list.length) return;
+    carouselIndex = (carouselIndex - 1 + list.length) % list.length;
     layoutCarousel();
   });
 
   $('#nextSlideBtn').addEventListener('click', () => {
-    carouselIndex = (carouselIndex + 1) % JEWELRY.length;
+    const list = getVisibleProducts();
+    if (!list.length) return;
+    carouselIndex = (carouselIndex + 1) % list.length;
     layoutCarousel();
   });
 
-  $('#inspectCenterBtn').addEventListener('click', () => openLoupeModal(JEWELRY[carouselIndex].id));
-  $('#spotlightAddBtn').addEventListener('click', () => addToBag(JEWELRY[carouselIndex].id));
+  $('#inspectCenterBtn').addEventListener('click', () => {
+    const list = getVisibleProducts();
+    if (list[carouselIndex]) openLoupeModal(list[carouselIndex].id);
+  });
+
+  $('#spotlightAddBtn').addEventListener('click', () => {
+    const list = getVisibleProducts();
+    if (list[carouselIndex]) addToBag(list[carouselIndex].id);
+  });
 
   // ========================================================================
   // 5. FIVE SACRED METALS DECK
@@ -351,43 +366,72 @@
   }
 
   // ========================================================================
-  // 6. COLLECTION GRID
+  // 6. DYNAMIC CATEGORIES & COLLECTION GRID
   // ========================================================================
+  function renderFilterBar() {
+    const bar = $('#filterBar');
+    const cats = storeData.categories || [];
+    if (activeFilter !== 'all' && !cats.some((c) => c.id === activeFilter)) {
+      activeFilter = 'all';
+    }
+    bar.innerHTML = [
+      `<button class="filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-filter="all" type="button">All Pieces</button>`,
+      ...cats.map((c) => `<button class="filter-pill ${activeFilter === c.id ? 'active' : ''}" data-filter="${c.id}" type="button">${c.name}</button>`),
+    ].join('');
+
+    bar.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        activeFilter = pill.dataset.filter;
+        bar.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        renderCollection();
+      });
+    });
+  }
+
   function renderCollection() {
     const grid = $('#collectionGrid');
+    const visible = getVisibleProducts();
     const items = activeFilter === 'all'
-      ? JEWELRY
-      : JEWELRY.filter((j) => j.category === activeFilter);
+      ? visible
+      : visible.filter((j) => j.category === activeFilter);
 
-    grid.innerHTML = items.map((item) => `
-      <div class="jewel-card-scene">
-        <article class="jewel-card" data-id="${item.id}">
-          <div class="jewel-card-glare" aria-hidden="true"></div>
-          <div class="jewel-media">
-            <img src="${item.image}" alt="${item.title}" loading="lazy" />
-            <button type="button" class="jewel-loupe-chip" data-inspect="${item.id}">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-              <span>Loupe Zoom</span>
-            </button>
-          </div>
-          <div class="jewel-body">
-            <div class="jewel-meta">
-              <span class="jewel-cat">${item.categoryLabel}</span>
-              <span class="jewel-tag">${item.tag}</span>
+    if (!items.length) {
+      grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--champagne);padding:32px;">No pieces in this category yet. Check back soon!</p>`;
+      return;
+    }
+
+    grid.innerHTML = items.map((item) => {
+      const photoCount = Array.isArray(item.gallery) && item.gallery.length > 1 ? ` · ${item.gallery.length} Photos` : '';
+      return `
+        <div class="jewel-card-scene">
+          <article class="jewel-card" data-id="${item.id}">
+            <div class="jewel-card-glare" aria-hidden="true"></div>
+            <div class="jewel-media">
+              <img src="${item.image}" alt="${item.title}" loading="lazy" />
+              <button type="button" class="jewel-loupe-chip" data-inspect="${item.id}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <span>Loupe Zoom</span>
+              </button>
             </div>
-            <h3 class="jewel-title">${item.title}</h3>
-            <p class="jewel-subtitle">${item.subtitle}</p>
-            <div class="jewel-footer">
-              <span class="jewel-price">${formatPrice(item)}</span>
-              <button type="button" class="card-add-btn" data-add="${item.id}">Add to Bag</button>
+            <div class="jewel-body">
+              <div class="jewel-meta">
+                <span class="jewel-cat">${getCategoryLabel(item.category)}</span>
+                <span class="jewel-tag">${item.tag || 'Crafted'}${photoCount}</span>
+              </div>
+              <h3 class="jewel-title">${item.title}</h3>
+              <p class="jewel-subtitle">${item.subtitle}</p>
+              <div class="jewel-footer">
+                <span class="jewel-price">${formatPrice(item)}</span>
+                <button type="button" class="card-add-btn" data-add="${item.id}">Add to Bag</button>
+              </div>
             </div>
-          </div>
-        </article>
-      </div>
-    `).join('');
+          </article>
+        </div>
+      `;
+    }).join('');
 
     $$('.jewel-card').forEach((card) => {
       card.addEventListener('pointermove', (e) => {
@@ -419,14 +463,6 @@
     });
   }
 
-  $$('#filterBar .filter-pill').forEach((pill) => {
-    pill.addEventListener('click', () => {
-      activeFilter = pill.dataset.filter;
-      $$('#filterBar .filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
-      renderCollection();
-    });
-  });
-
   $('#currencyToggle').addEventListener('click', () => {
     currency = currency === 'INR' ? 'USD' : 'INR';
     $('#currencyToggle').textContent = currency === 'INR' ? '₹ INR' : '$ USD';
@@ -438,26 +474,51 @@
   });
 
   // ========================================================================
-  // 7. TOUCH & MOUSE JEWELLER'S LOUPE MODAL
+  // 7. MULTI-PHOTO JEWELLER'S LOUPE MODAL
   // ========================================================================
   const backdrop = $('#backdrop');
   const quickModal = $('#quickModal');
   const loupeStage = $('#loupeStage');
   const loupeLens = $('#loupeLens');
 
+  function setModalPhoto(src, alt) {
+    $('#modalPhoto').src = src;
+    $('#modalPhoto').alt = alt;
+    loupeLens.style.backgroundImage = `url('${src}')`;
+  }
+
   function openLoupeModal(id) {
-    const item = JEWELRY.find((j) => j.id === id);
+    const item = getVisibleProducts().find((j) => j.id === id);
     if (!item) return;
     modalProduct = item;
 
-    $('#modalCategory').textContent = item.categoryLabel;
+    $('#modalCategory').textContent = getCategoryLabel(item.category);
     $('#modalTitle').textContent = item.title;
     $('#modalDesc').textContent = item.subtitle;
     $('#modalPrice').textContent = formatPrice(item);
-    $('#modalSpecs').textContent = item.specs;
-    $('#modalPhoto').src = item.image;
-    $('#modalPhoto').alt = item.title;
-    loupeLens.style.backgroundImage = `url('${item.image}')`;
+    $('#modalSpecs').textContent = item.specs || 'Solid five-metal alloy · Velvet keepsake box';
+
+    const photos = Array.isArray(item.gallery) && item.gallery.length ? item.gallery : [item.image];
+    setModalPhoto(photos[0], item.title);
+
+    const thumbs = $('#loupeGalleryThumbs');
+    if (thumbs) {
+      if (photos.length > 1) {
+        thumbs.innerHTML = photos.map((src, idx) => `
+          <button type="button" class="loupe-thumb-btn ${idx === 0 ? 'active' : ''}" data-photo="${src}">
+            <img src="${src}" alt="" />
+          </button>
+        `).join('');
+        thumbs.querySelectorAll('.loupe-thumb-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            thumbs.querySelectorAll('.loupe-thumb-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            setModalPhoto(btn.dataset.photo, item.title);
+          });
+        });
+      } else {
+        thumbs.innerHTML = '';
+      }
+    }
 
     backdrop.classList.add('open');
     quickModal.classList.add('open');
@@ -480,12 +541,8 @@
       loupeStage.classList.add('loupe-active');
       updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
-    loupeStage.addEventListener('touchmove', (e) => {
-      updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    loupeStage.addEventListener('touchend', () => {
-      loupeStage.classList.remove('loupe-active');
-    });
+    loupeStage.addEventListener('touchmove', (e) => updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    loupeStage.addEventListener('touchend', () => loupeStage.classList.remove('loupe-active'));
   }
 
   function closeOverlays() {
@@ -506,10 +563,10 @@
   backdrop.addEventListener('click', closeOverlays);
 
   // ========================================================================
-  // 8. VELVET SHOPPING BAG
+  // 8. VELVET BAG + REAL CUSTOMER ORDER CHECKOUT
   // ========================================================================
   function addToBag(id) {
-    const item = JEWELRY.find((j) => j.id === id);
+    const item = getVisibleProducts().find((j) => j.id === id);
     if (!item) return;
     const existing = cart.find((c) => c.id === id);
     if (existing) existing.qty += 1;
@@ -562,8 +619,8 @@
       btn.addEventListener('click', () => updateQty(btn.dataset.qty, Number(btn.dataset.delta)));
     });
 
-    const totalInr = cart.reduce((s, c) => s + c.inr * c.qty, 0);
-    const totalUsd = cart.reduce((s, c) => s + c.usd * c.qty, 0);
+    const totalInr = cart.reduce((s, c) => s + Number(c.inr || 0) * c.qty, 0);
+    const totalUsd = cart.reduce((s, c) => s + Number(c.usd || 0) * c.qty, 0);
     $('#bagTotal').textContent = formatAmount(totalInr, totalUsd);
   }
 
@@ -574,18 +631,76 @@
 
   $('#openBagBtn').addEventListener('click', openBag);
   $('#closeBagBtn').addEventListener('click', closeOverlays);
-  $('#checkoutBtn').addEventListener('click', () => {
+
+  $('#checkoutForm').addEventListener('submit', (e) => {
+    e.preventDefault();
     if (cart.length === 0) {
-      showToast('Add a piece of jewellery first');
+      showToast('Add a piece of jewellery to your bag first');
       return;
     }
+    const totalInr = cart.reduce((s, c) => s + Number(c.inr || 0) * c.qty, 0);
+    const totalUsd = cart.reduce((s, c) => s + Number(c.usd || 0) * c.qty, 0);
+    const savedOrder = window.MahaStore.addOrder({
+      customerName: $('#orderName').value,
+      phone: $('#orderPhone').value,
+      address: $('#orderAddress').value,
+      note: $('#orderNote').value,
+      items: cart,
+      totalInr,
+      totalUsd,
+    });
+
     cart = [];
+    $('#checkoutForm').reset();
     renderBag();
     closeOverlays();
-    showToast('Reservation confirmed — preparing your royal velvet box');
+    showToast(`Order ${savedOrder.id} received! Thank you, ${savedOrder.customerName}.`);
   });
 
-  // --- Scroll Reveal ---
+  // ========================================================================
+  // 9. CUSTOMER SUPPORT FORM (MESSAGES, QUERIES & COMPLAINTS)
+  // ========================================================================
+  $$('#inquiryTypePills [data-inq-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      inquiryType = btn.dataset.inqType;
+      $$('#inquiryTypePills [data-inq-type]').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  $('#inquiryForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const saved = window.MahaStore.addInquiry({
+      type: inquiryType,
+      name: $('#inqName').value,
+      phone: $('#inqPhone').value,
+      orderRef: $('#inqOrderRef').value,
+      message: $('#inqMessage').value,
+    });
+    $('#inquiryForm').reset();
+    showToast(`${saved.type} ${saved.id} sent! Our team will reach out shortly.`);
+  });
+
+  // ========================================================================
+  // 10. LIVE SYNC WHEN ADMIN MAKES CHANGES
+  // ========================================================================
+  function refreshAllFromStore() {
+    storeData = window.MahaStore.load();
+    applySitePhotos();
+    renderHeroThumbSwitcher();
+    renderCarousel();
+    renderFilterBar();
+    renderCollection();
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === window.MahaStore.STORAGE_KEY) refreshAllFromStore();
+  });
+  window.addEventListener('mp-store-updated', () => {
+    storeData = window.MahaStore.load();
+    applySitePhotos();
+  });
+
+  // Scroll Reveal
   const obs = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (e.isIntersecting) {
@@ -596,10 +711,13 @@
   }, { threshold: 0.12 });
   $$('.reveal').forEach((el) => obs.observe(el));
 
-  // --- Init ---
-  updateHeroShowcase(1);
+  // Init
+  applySitePhotos();
+  renderHeroThumbSwitcher();
   renderCarousel();
   renderMetals();
+  renderFilterBar();
   renderCollection();
   renderBag();
+  window.MahaStore.pullCloudSync().then(() => refreshAllFromStore());
 })();
