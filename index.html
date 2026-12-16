@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Maha Panchaloha Jewellery — Royal Five-Metal Heritage</title>
+  <meta name="description" content="Maha Panchaloha Jewellery: Authentic handcrafted five-metal luxury jewellery. Mobile-first showroom." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="curtain-locked" data-theme="crimson">
+  <!-- ================================================================
+       STAGE 1-3: REAL SILK-VELVET CURTAINS -> GRAND POSTER -> ZOOM OUT
+       ================================================================ -->
+  <div class="curtain-stage" id="curtainStage" role="dialog" aria-label="Maison Entrance">
+    <div class="curtain-panel curtain-left" aria-hidden="true"></div>
+    <div class="curtain-panel curtain-right" aria-hidden="true"></div>
+    <div class="curtain-seam" aria-hidden="true"></div>
+
+    <!-- Quiet-Luxury Entrance Seal -->
+    <div class="curtain-prompt" id="curtainPrompt">
+      <div class="curtain-monogram">
+        <img src="assets/brand-logo.jpg" alt="" />
+      </div>
+      <p class="curtain-kicker">THE ROYAL FIVE-METAL HOUSE</p>
+      <h2 class="curtain-brand">MAHA PANCHALOHA</h2>
+      <div class="curtain-cue">
+        <span class="cue-line" aria-hidden="true"></span>
+        <span>Touch or scroll to unveil</span>
+      </div>
+    </div>
+
+    <!-- Full-Bleed Cinema Campaign Poster -->
+    <div class="grand-poster" id="grandPoster">
+      <div class="poster-aura" aria-hidden="true"></div>
+      <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="poster-logo" />
+      <p class="poster-tagline">FIVE SACRED METALS · ETERNAL GOLD GLOW</p>
+      <span class="poster-line" aria-hidden="true"></span>
+      <p class="poster-sub">Handcrafted Heritage Fine Jewellery</p>
+    </div>
+  </div>
+
+  <!-- Live 3D Golden Dust, Temple Light Rays & Diamond Glints -->
+  <canvas id="royalAtmosphere" aria-hidden="true"></canvas>
+
+  <!-- Minimal Floating Navbar -->
+  <header class="navbar-wrap">
+    <nav class="navbar" id="navbar" aria-label="Main Navigation">
+      <a href="#top" class="brand-logo">
+        <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery Crest" class="nav-crest-img" />
+        <span class="brand-wordmark">
+          <span class="brand-name">MAHA PANCHALOHA</span>
+          <span class="brand-sub">Jewellery</span>
+        </span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#highlight">Highlight</a></li>
+        <li><a href="#metals">5 Metals</a></li>
+        <li><a href="#collection">Jewellery</a></li>
+        <li><a href="#story">Craft</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="currency-toggle" id="currencyToggle" type="button" aria-label="Switch currency">₹ INR</button>
+        <button class="bag-trigger" id="openBagBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 7h12l1.5 13h-15L6 7z" />
+            <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+          </svg>
+          <span class="bag-label-text">Bag</span>
+          <span class="bag-count" id="bagCount">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ================================================================
+         EDITORIAL HERO — BIG CENTERED CREST + 3D CROWNPIECE ARCH
+         ================================================================ -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-center-crest">
+          <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="hero-main-logo" />
+          <span class="hero-crest-sheen" aria-hidden="true"></span>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow" style="margin-bottom:14px;">Official Five-Metal Maison</span>
+
+          <h1 class="hero-title">
+            Real Royal Glow.<br />
+            <span class="gold-foil">Five Sacred Metals.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Authentic handcrafted Panchaloha jewellery blended from Gold, Silver, Copper, Brass, and Iron.
+            Shines like pure 24K gold, stays bright in water and sun, and never turns black.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#highlight" class="btn btn-gold">
+              <span>View Crown Highlight</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+            <a href="#collection" class="btn btn-velvet">
+              <span>Explore Collection</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <strong>5 Metals</strong>
+              <span>Solid royal blend</span>
+            </div>
+            <div class="metric-item">
+              <strong>Zero Fade</strong>
+              <span>Never turns black</span>
+            </div>
+            <div class="metric-item">
+              <strong>Skin Safe</strong>
+              <span>Pure &amp; comfortable</span>
+            </div>
+          </div>
+
+          <!-- Sleek Velvet Backdrop Mood Switcher -->
+          <div class="theme-switcher-bar" id="themeSwitcherBar" role="group" aria-label="Change Background Velvet">
+            <span class="theme-label">Velvet</span>
+            <button type="button" class="theme-dot-btn active" data-theme="crimson">
+              <span class="swatch swatch-crimson"></span> Crimson
+            </button>
+            <button type="button" class="theme-dot-btn" data-theme="emerald">
+              <span class="swatch swatch-emerald"></span> Emerald
+            </button>
+            <button type="button" class="theme-dot-btn" data-theme="bronze">
+              <span class="swatch swatch-bronze"></span> Gold Silk
+            </button>
+            <button type="button" class="theme-dot-btn" data-theme="midnight">
+              <span class="swatch swatch-midnight"></span> Obsidian
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Temple-Arch Showcase Stage -->
+        <div class="hero-arch-stage">
+          <div class="royal-arch-frame" id="heroArchFrame">
+            <div class="royal-arch-inner">
+              <img src="assets/necklace-maharani.jpg" alt="Maharani Royal Collar" class="royal-arch-photo" id="heroArchPhoto" />
+              <div class="arch-spotlight" aria-hidden="true"></div>
+              <div class="arch-floating-caption">
+                <div>
+                  <small id="heroPieceTag">Crownpiece</small>
+                  <strong id="heroPieceTitle">Maharani Royal Collar</strong>
+                </div>
+                <span class="arch-price-badge" id="heroPiecePrice">₹46,000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-thumb-switcher" role="group" aria-label="Switch Featured Piece">
+            <button type="button" class="hero-thumb-btn active" data-hero-index="1">
+              <img src="assets/necklace-maharani.jpg" alt="" />
+              <span>Collar</span>
+            </button>
+            <button type="button" class="hero-thumb-btn" data-hero-index="0">
+              <img src="assets/hero-ring.jpg" alt="" />
+              <span>Ruby Ring</span>
+            </button>
+            <button type="button" class="hero-thumb-btn" data-hero-index="3">
+              <img src="assets/earrings-celestial.jpg" alt="" />
+              <span>Jhumkas</span>
+            </button>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SHOWSTOPPER HIGHLIGHT — TOUCH-SWIPE 3D CAROUSEL
+         ================================================================ -->
+    <section class="section highlight-section" id="highlight">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Signature Spotlight</span>
+          <h2 class="display-title">
+            The Royal <span class="gold-foil">Showstopper Gallery</span>
+          </h2>
+          <p class="lead-copy">
+            Swipe left or right with your finger (or tap the arrows) to spin our 3D showcase. Tap the center jewel to inspect every detail up close.
+          </p>
+        </div>
+
+        <div class="carousel-3d-stage reveal" id="carouselStage">
+          <div class="carousel-track" id="carouselTrack"></div>
+        </div>
+
+        <div class="carousel-controls reveal">
+          <button type="button" class="carousel-nav-btn" id="prevSlideBtn" aria-label="Previous piece">&#8592;</button>
+          <button type="button" class="btn btn-gold" id="inspectCenterBtn">
+            <span>Inspect Close-Up Loupe</span>
+          </button>
+          <button type="button" class="carousel-nav-btn" id="nextSlideBtn" aria-label="Next piece">&#8594;</button>
+        </div>
+
+        <div class="highlight-spotlight-bar reveal">
+          <div>
+            <small style="color:var(--gold-bright);text-transform:uppercase;letter-spacing:0.16em;font-weight:700;" id="spotlightCat">Necklace</small>
+            <h3 id="spotlightTitle" style="font-family:var(--font-display);font-size:clamp(1.4rem,4.5vw,1.75rem);color:var(--ivory);">Maharani Royal Collar</h3>
+            <p id="spotlightSub" style="color:var(--champagne);font-size:0.92rem;">Architectural gold links with emerald drops</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <strong id="spotlightPrice" style="font-family:var(--font-display);font-size:clamp(1.6rem,5vw,2rem);color:var(--gold-leaf);">₹46,000</strong>
+            <button type="button" class="btn btn-gold" id="spotlightAddBtn">Add to Bag</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         5 METALS (SO CLEAR EVEN A 5-YEAR-OLD UNDERSTANDS)
+         ================================================================ -->
+    <section class="section" id="metals">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Simple To Understand</span>
+          <h2 class="display-title">
+            What Is <span class="gold-foil">Panchaloha?</span>
+          </h2>
+          <p class="lead-copy">
+            “Pancha” means <strong>5</strong>. “Loha” means <strong>Metal</strong>. Tap any shiny coin below to see what each metal gives you.
+          </p>
+        </div>
+
+        <div class="metals-deck reveal" id="metalsDeck" role="tablist" aria-label="Five Sacred Metals"></div>
+
+        <div class="metal-story-box reveal" aria-live="polite">
+          <div>
+            <h3 id="metalTitle">1. Gold — Royal Yellow Shine</h3>
+            <p id="metalDesc" style="color:var(--champagne);font-size:1rem;max-width:650px;">
+              Gives that rich, warm sunshine gold look that makes every ring and necklace glow in real life.
+            </p>
+          </div>
+          <div>
+            <span style="display:block;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.18em;color:var(--gold-bright);">Superpower</span>
+            <strong id="metalPower" style="font-family:var(--font-display);font-size:1.45rem;color:var(--ivory);">Warmth &amp; Royal Beauty</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         COLLECTION GALLERY
+         ================================================================ -->
+    <section class="section" id="collection">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Fine Jewellery Collection</span>
+          <h2 class="display-title">
+            Choose Your <span class="gold-foil">Royal Piece</span>
+          </h2>
+          <p class="lead-copy">
+            Tap a category below or press <strong>Loupe Zoom</strong> to see every carved gold detail up close.
+          </p>
+        </div>
+
+        <div class="filter-bar reveal" id="filterBar" role="tablist" aria-label="Filter Jewellery">
+          <button class="filter-pill active" data-filter="all" type="button">All Pieces</button>
+          <button class="filter-pill" data-filter="necklaces" type="button">Necklaces</button>
+          <button class="filter-pill" data-filter="rings" type="button">Rings</button>
+          <button class="filter-pill" data-filter="bangles" type="button">Bangles</button>
+          <button class="filter-pill" data-filter="earrings" type="button">Earrings</button>
+        </div>
+
+        <div class="collection-grid" id="collectionGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         REAL CRAFT STORY
+         ================================================================ -->
+    <section class="section" id="story">
+      <div class="container story-grid">
+        <div class="story-frame reveal">
+          <img src="assets/craft-atelier.jpg" alt="Master artisan pouring glowing Panchaloha metal in our workshop" />
+          <div class="story-caption">
+            <strong>Hand-Poured in Small Batches</strong> — Molten five-metal gold poured into carved stone molds.
+          </div>
+        </div>
+
+        <div class="reveal">
+          <span class="eyebrow">Real Craftsmanship</span>
+          <h2 class="display-title">
+            Ancient Fire.<br />
+            <span class="gold-foil">Real Heritage.</span>
+          </h2>
+          <p class="lead-copy">
+            No thin paint or cheap plating. Every piece is solid all the way through, made in 3 simple steps:
+          </p>
+
+          <div class="story-steps">
+            <div class="story-step">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Melt 5 Pure Metals Together</strong>
+                <span>Gold, Silver, Copper, Brass, and Iron fuse at 1,100°C into one bright alloy.</span>
+              </div>
+            </div>
+            <div class="story-step">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Carve &amp; Set Real Stones</strong>
+                <span>Skilled artisans hand-carve lotus petals and set real rubies, emeralds, and pearls.</span>
+              </div>
+            </div>
+            <div class="story-step">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Hand-Polish Until It Shines</strong>
+                <span>Buffed to a mirror shine so it glows softly every time light touches it.</span>
+              </div>
+            </div>
+          </div>
+
+          <a href="#collection" class="btn btn-gold">Explore Collection</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         FINALE: STRUCK 3D EMBLEM COIN (BRAND CREST & PRODUCTS ONLY)
+         ================================================================ -->
+    <section class="section coin-finale-section" id="seal-coin">
+      <div class="container coin-finale-wrap">
+        <div class="section-header reveal" style="margin-bottom:24px;">
+          <span class="eyebrow">Royal Hallmark Coin</span>
+          <h2 class="display-title">
+            Tap &amp; Spin Our <span class="gold-foil">Sacred Emblem</span>
+          </h2>
+          <p class="lead-copy">
+            Choose our official brand crest or any Maha Panchaloha jewel below, then tap the 3D proof coin to spin it in real studio light.
+          </p>
+        </div>
+
+        <div class="coin-stage-box reveal">
+          <div class="coin-ambient-glow" aria-hidden="true"></div>
+          <div id="emblemCoinHost" class="emblem-coin-host" role="img" aria-label="Interactive 3D Maha Panchaloha struck coin">
+            <div id="emblemCoinFallback" class="coin-fallback" style="display:none;">
+              <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery Seal" />
+            </div>
+          </div>
+          <span class="coin-tap-hint">Tap coin to spin · Move to tilt</span>
+        </div>
+
+        <div class="coin-controls-stack reveal">
+          <div class="coin-pill-group" id="coinSubjectPills" role="group" aria-label="Choose Brand or Product Engraving">
+            <button type="button" class="filter-pill active" data-coin-subject="crest">Brand Crest</button>
+            <button type="button" class="filter-pill" data-coin-subject="collar">Maharani Collar</button>
+            <button type="button" class="filter-pill" data-coin-subject="ring">Maharaja Ring</button>
+            <button type="button" class="filter-pill" data-coin-subject="bangles">Sovereign Kada</button>
+            <button type="button" class="filter-pill" data-coin-subject="chakra">Chakra Pendant</button>
+          </div>
+
+          <div class="coin-pill-group" id="coinMetalPills" role="group" aria-label="Choose Metal Finish">
+            <button type="button" class="theme-dot-btn active" data-coin-metal="gold">Gold</button>
+            <button type="button" class="theme-dot-btn" data-coin-metal="silver">Silver</button>
+            <button type="button" class="theme-dot-btn" data-coin-metal="rose-gold">Rose Gold</button>
+            <button type="button" class="theme-dot-btn" data-coin-metal="bronze">Bronze</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="brand-logo">
+        <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="nav-crest-img" />
+        <span class="brand-wordmark">
+          <span class="brand-name">MAHA PANCHALOHA JEWELLERY</span>
+          <span class="brand-sub">Five Sacred Metals · Forever Radiant</span>
+        </span>
+      </div>
+      <button type="button" class="btn btn-velvet" id="replayCurtainBtn" style="padding:10px 18px;min-height:40px;font-size:0.82rem;">
+        Replay Grand Curtain
+      </button>
+    </div>
+  </footer>
+
+  <!-- Backdrop -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Jeweller's Loupe Modal -->
+  <div class="modal" id="quickModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close close-up">&times;</button>
+    <div class="modal-grid">
+      <div class="loupe-stage" id="loupeStage">
+        <img id="modalPhoto" src="" alt="" />
+        <div class="loupe-lens" id="loupeLens"></div>
+        <span class="loupe-tip">Touch &amp; slide finger to zoom 2.4×</span>
+      </div>
+
+      <div>
+        <span class="eyebrow" id="modalCategory" style="margin-bottom:8px;">Necklace</span>
+        <h3 id="modalTitle" style="font-family:var(--font-display);font-size:clamp(1.75rem,5vw,2.2rem);line-height:1.1;margin-bottom:10px;">
+          Maharani Royal Collar
+        </h3>
+        <p id="modalDesc" style="color:var(--champagne);margin-bottom:16px;font-size:0.98rem;">
+          Architectural gold links with emerald drops
+        </p>
+        <div id="modalPrice" style="font-family:var(--font-display);font-size:1.95rem;font-weight:700;color:var(--gold-leaf);margin-bottom:16px;">
+          ₹46,000
+        </div>
+        <div class="story-step" style="margin-bottom:20px;">
+          <span class="step-num">✓</span>
+          <div>
+            <strong>What You Receive</strong>
+            <span id="modalSpecs">Pure 5-metal alloy · Velvet keepsake box</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-gold" id="modalAddBtn" style="width:100%;">
+          Add to Velvet Bag
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Velvet Bag -->
+  <aside class="bag-drawer" id="bagDrawer" aria-label="Shopping Bag">
+    <div class="bag-header">
+      <h3>Your Velvet Bag</h3>
+      <button type="button" class="modal-close" id="closeBagBtn" style="position:static;" aria-label="Close bag">&times;</button>
+    </div>
+    <div class="bag-items" id="bagItems"></div>
+    <div class="bag-footer">
+      <div class="bag-total-row">
+        <span style="color:var(--champagne);">Total</span>
+        <span class="bag-total-price" id="bagTotal">₹0</span>
+      </div>
+      <button type="button" class="btn btn-gold" id="checkoutBtn" style="width:100%;">
+        Reserve My Jewellery
+      </button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="atmosphere-3d.js"></script>
+  <script src="app.js"></script>
+  <script type="module" src="emblem-coin-section.js"></script>
+</body>
+</html>
