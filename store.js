@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'mp_maison_store_v1';
+  const STORAGE_KEY = 'mp_maison_store_v2';
 
   const DEFAULT_DATA = {
     pin: '2026',
@@ -110,93 +110,8 @@
         visible: true,
       },
     ],
-    orders: [
-      {
-        id: 'MP-1042',
-        createdAt: '2026-12-16T14:20:00+05:30',
-        customerName: 'Lakshmi Devi',
-        phone: '+91 98401 22418',
-        address: 'Temple Street, Kumbakonam, Thanjavur, Tamil Nadu 612001',
-        note: 'Need velvet gift wrapping for wedding ceremony',
-        items: [
-          {
-            id: 'maharani-collar',
-            title: 'Maharani Royal Collar',
-            image: 'assets/necklace-maharani.jpg',
-            qty: 1,
-            inr: 46000,
-            usd: 560,
-          },
-          {
-            id: 'celestial-jhumkas',
-            title: 'Celestial Pearl Jhumkas',
-            image: 'assets/earrings-celestial.jpg',
-            qty: 1,
-            inr: 16200,
-            usd: 195,
-          },
-        ],
-        totalInr: 62200,
-        totalUsd: 755,
-        status: 'New',
-      },
-      {
-        id: 'MP-1041',
-        createdAt: '2026-12-15T18:05:00+05:30',
-        customerName: 'Ramesh Babu',
-        phone: '+91 94432 71009',
-        address: 'Main Road, Tiruchirappalli, Tamil Nadu 620001',
-        note: 'Ring size 18 preferred',
-        items: [
-          {
-            id: 'maharaja-ring',
-            title: 'Maharaja Lotus Ring',
-            image: 'assets/hero-ring.jpg',
-            qty: 1,
-            inr: 18500,
-            usd: 225,
-          },
-        ],
-        totalInr: 18500,
-        totalUsd: 225,
-        status: 'Confirmed',
-      },
-    ],
-    inquiries: [
-      {
-        id: 'INQ-508',
-        createdAt: '2026-12-16T16:10:00+05:30',
-        type: 'Query',
-        name: 'Meenakshi Sundaram',
-        phone: '+91 97890 44120',
-        orderRef: '',
-        message: 'Can I wear the Sovereign Kada bangles daily while bathing? Will the five-metal shine stay bright?',
-        status: 'Open',
-        adminReply: '',
-      },
-      {
-        id: 'INQ-507',
-        createdAt: '2026-12-15T11:30:00+05:30',
-        type: 'Complaint',
-        name: 'Karthik Raja',
-        phone: '+91 99521 30881',
-        orderRef: 'MP-1041',
-        message: 'Courier delayed delivery by 1 day in our village post office. Please share tracking update.',
-        status: 'In Review',
-        adminReply: 'Called courier branch; scheduled for morning delivery.',
-      },
-      {
-        id: 'INQ-506',
-        createdAt: '2026-12-14T19:45:00+05:30',
-        type: 'Message',
-        name: 'Anitha Krishnan',
-        phone: '+91 98945 11204',
-        orderRef: '',
-        message: 'Looking for a custom bridal set with matching lotus pendant and bangles for next month.',
-        status: 'Open',
-        adminReply: '',
-      },
-    ],
+    orders: [],
+    inquiries: [],
   };
 
   function cloneDefault() {
@@ -205,6 +120,7 @@
 
   function load() {
     try {
+      localStorage.removeItem('mp_maison_store_v1');
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         const fresh = cloneDefault();
@@ -312,7 +228,7 @@
 
   function addOrder(orderInput) {
     const data = load();
-    const num = 1043 + data.orders.length;
+    const num = 1001 + data.orders.length;
     const order = {
       id: 'MP-' + num,
       createdAt: new Date().toISOString(),
@@ -339,7 +255,7 @@
 
   function addInquiry(inqInput) {
     const data = load();
-    const num = 509 + data.inquiries.length;
+    const num = 101 + data.inquiries.length;
     const entry = {
       id: 'INQ-' + num,
       createdAt: new Date().toISOString(),
