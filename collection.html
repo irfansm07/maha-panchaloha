@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Collection — Maha Panchaloha Jewellery</title>
+  <meta name="description" content="Browse every Maha Panchaloha jewellery item category-wise. Filter, select, add to cart, or buy now." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="collection.css" />
+</head>
+<body data-theme="crimson">
+  <!-- Minimal Clean Header -->
+  <header class="cat-header">
+    <div class="cat-header-inner">
+      <div class="cat-left">
+        <a href="index.html" class="cat-back-btn" aria-label="Back to Home">
+          &#8592; <span>Home</span>
+        </a>
+        <a href="index.html" class="brand-logo" style="flex:0 1 auto;">
+          <img src="assets/brand-logo.jpg" alt="Maha Panchaloha Jewellery" class="nav-crest-img js-brand-logo" />
+          <span class="brand-wordmark">
+            <span class="brand-name">MAHA PANCHALOHA</span>
+            <span class="brand-sub">All Jewellery</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="nav-actions">
+        <button class="currency-toggle" id="currencyToggle" type="button" aria-label="Switch currency">₹ INR</button>
+        <button class="bag-trigger" id="openBagBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 7h12l1.5 13h-15L6 7z" />
+            <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+          </svg>
+          <span class="bag-label-text">Cart</span>
+          <span class="bag-count" id="bagCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="cat-main">
+    <!-- Clean Filter Bar (No Junk) -->
+    <section class="cat-toolbar" aria-label="Category Filters">
+      <div class="cat-filter-row" id="catFilterBar"></div>
+    </section>
+
+    <!-- Category-Wise Jewellery Sections -->
+    <div id="categorySections" class="cat-sections-wrap"></div>
+  </main>
+
+  <!-- Backdrop -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Quick Loupe Zoom Modal -->
+  <div class="modal" id="quickModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close close-up">&times;</button>
+    <div class="modal-grid">
+      <div>
+        <div class="loupe-stage" id="loupeStage">
+          <img id="modalPhoto" src="" alt="" />
+          <div class="loupe-lens" id="loupeLens"></div>
+          <span class="loupe-tip">Touch &amp; slide finger to zoom 2.4×</span>
+        </div>
+        <div class="loupe-gallery-thumbs" id="loupeGalleryThumbs"></div>
+      </div>
+
+      <div>
+        <span class="eyebrow" id="modalCategory" style="margin-bottom:8px;">Necklace</span>
+        <h3 id="modalTitle" style="font-family:var(--font-display);font-size:clamp(1.75rem,5vw,2.2rem);line-height:1.1;margin-bottom:10px;">
+          Item
+        </h3>
+        <p id="modalDesc" style="color:var(--champagne);margin-bottom:14px;font-size:0.98rem;"></p>
+        <div id="modalPrice" style="font-family:var(--font-display);font-size:1.95rem;font-weight:700;color:var(--gold-leaf);margin-bottom:14px;"></div>
+
+        <div style="margin-bottom:16px;">
+          <label class="field-label" for="modalOptionSelect">Select Finish / Fit</label>
+          <select class="field-input" id="modalOptionSelect">
+            <option value="Royal 24K Gold Glow">Royal 24K Gold Glow</option>
+            <option value="Antique Temple Finish">Antique Temple Finish</option>
+            <option value="Custom Size / Gift Pack">Custom Size / Gift Pack</option>
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button type="button" class="btn btn-velvet" id="modalAddBtn">Add to Cart</button>
+          <button type="button" class="btn btn-gold" id="modalBuyNowBtn">Buy Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Cart & Buy Now Checkout Drawer -->
+  <aside class="bag-drawer" id="bagDrawer" aria-label="Shopping Cart">
+    <div class="bag-header">
+      <h3>Your Cart</h3>
+      <button type="button" class="modal-close" id="closeBagBtn" style="position:static;" aria-label="Close cart">&times;</button>
+    </div>
+    <div class="bag-items" id="bagItems"></div>
+    <div class="bag-footer">
+      <div class="bag-total-row">
+        <span style="color:var(--champagne);">Total</span>
+        <span class="bag-total-price" id="bagTotal">₹0</span>
+      </div>
+      <form id="checkoutForm" class="checkout-form">
+        <input class="field-input" id="orderName" type="text" required placeholder="Your Full Name" />
+        <input class="field-input" id="orderPhone" type="tel" required placeholder="Phone / WhatsApp Number" />
+        <input class="field-input" id="orderAddress" type="text" required placeholder="Village / Town &amp; Full Address" />
+        <input class="field-input" id="orderNote" type="text" placeholder="Size or gift note (optional)" />
+        <button type="submit" class="btn btn-gold" id="checkoutBtn" style="width:100%;">
+          Confirm Jewellery Order
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="store.js"></script>
+  <script src="collection.js"></script>
+</body>
+</html>

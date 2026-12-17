@@ -40,14 +40,28 @@
     }
   ];
 
+  const CART_KEY = 'mp_cart_v1';
   let storeData = window.MahaStore.load();
   let currency = 'INR';
   let activeFilter = 'all';
   let carouselIndex = 1;
   let currentHeroIdx = 0;
-  let cart = [];
+  let cart = (() => {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  })();
   let modalProduct = null;
   let inquiryType = 'Message';
+
+  function saveCart() {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch { /* ignore */ }
+  }
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -571,6 +585,7 @@
     const existing = cart.find((c) => c.id === id);
     if (existing) existing.qty += 1;
     else cart.push({ ...item, qty: 1 });
+    saveCart();
     renderBag();
     showToast(`Added "${item.title}" to your velvet bag`);
   }
@@ -580,6 +595,7 @@
     if (!entry) return;
     entry.qty += delta;
     if (entry.qty <= 0) cart = cart.filter((c) => c.id !== id);
+    saveCart();
     renderBag();
   }
 
@@ -651,6 +667,7 @@
     });
 
     cart = [];
+    saveCart();
     $('#checkoutForm').reset();
     renderBag();
     closeOverlays();
