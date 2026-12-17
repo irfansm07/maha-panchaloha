@@ -1,16 +1,18 @@
 /* ==========================================================================
-   MAHA PANCHALOHA — Shared Live Storefront & Admin Portal Data Engine
+   MAHA PANCHALOHA — Cross-Website Live Store Engine
    Synchronizes Categories, Jewellery Slots, Multi-Photos, Site Media,
-   Customer Orders, Messages, and Complaints/Queries via localStorage.
+   Customer Orders & Inquiries across the Customer Site and Founders Admin.
    ========================================================================== */
 
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'mp_maison_store_v2';
+  const LOCAL_SYNC_URL = 'http://127.0.0.1:8789/api/store';
 
   const DEFAULT_DATA = {
     pin: '2026',
+    updatedAt: 1,
     customerSiteUrl: 'http://127.0.0.1:8787/',
     cloudSyncUrl: '',
     sitePhotos: {
@@ -114,8 +116,38 @@
     inquiries: [],
   };
 
+  let syncState = 'checking'; // 'live' | 'local'
+
+  function isLocalHost() {
+    return typeof location !== 'undefined' &&
+      (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  }
+
+  function getSyncEndpoint(data) {
+    if (data && data.cloudSyncUrl && /^https?:\/\//i.test(data.cloudSyncUrl)) {
+      return data.cloudSyncUrl.trim();
+    }
+    if (isLocalHost()) {
+      return LOCAL_SYNC_URL;
+    }
+    return '';
+  }
+
   function cloneDefault() {
     return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+
+  function normalize(parsed) {
+    const def = cloneDefault();
+    return {
+      ...def,
+      ...parsed,
+      sitePhotos: { ...def.sitePhotos, ...(parsed.sitePhotos || {}) },
+      categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : def.categories,
+      products: Array.isArray(parsed.products) ? parsed.products : def.products,
+      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+      inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : [],
+    };
   }
 
   function load() {
@@ -124,34 +156,40 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         const fresh = cloneDefault();
-        save(fresh);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
         return fresh;
       }
-      const parsed = JSON.parse(raw);
-      return {
-        ...cloneDefault(),
-        ...parsed,
-        sitePhotos: { ...DEFAULT_DATA.sitePhotos, ...(parsed.sitePhotos || {}) },
-        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : cloneDefault().categories,
-        products: Array.isArray(parsed.products) ? parsed.products : cloneDefault().products,
-        orders: Array.isArray(parsed.orders) ? parsed.orders : cloneDefault().orders,
-        inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : cloneDefault().inquiries,
-      };
+      return normalize(JSON.parse(raw));
     } catch {
       return cloneDefault();
     }
   }
 
-  function save(data) {
+  function save(data, options = {}) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: data }));
-      if (data.cloudSyncUrl && /^https?:\/\//i.test(data.cloudSyncUrl)) {
-        fetch(data.cloudSyncUrl, {
+      const next = normalize(data);
+      if (!options.preserveTimestamp) {
+        next.updatedAt = Date.now();
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: next }));
+
+      const endpoint = getSyncEndpoint(next);
+      if (endpoint && !options.skipRemotePut) {
+        fetch(endpoint, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        }).catch(() => {});
+          body: JSON.stringify(next),
+          keepalive: true,
+        })
+          .then((res) => {
+            syncState = res.ok ? 'live' : 'local';
+            window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+          })
+          .catch(() => {
+            syncState = 'local';
+            window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+          });
       }
       return true;
     } catch (err) {
@@ -162,20 +200,57 @@
 
   async function pullCloudSync() {
     const current = load();
-    if (!current.cloudSyncUrl || !/^https?:\/\//i.test(current.cloudSyncUrl)) return current;
+    const endpoint = getSyncEndpoint(current);
+
+    if (endpoint) {
+      try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (res.ok) {
+          syncState = 'live';
+          window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+          const remote = await res.json();
+          if (remote && typeof remote === 'object' && Array.isArray(remote.products)) {
+            const merged = normalize(remote);
+            if (merged.updatedAt !== current.updatedAt) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+              window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: merged }));
+            }
+            return merged;
+          } else {
+            // Seed empty live sync endpoint with current store
+            save(current, { preserveTimestamp: true });
+          }
+          return current;
+        }
+      } catch {
+        syncState = 'local';
+        window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+      }
+    }
+
+    // Fallback: static published JSON on Customer GitHub Pages (./data/store-data.json)
     try {
-      const res = await fetch(current.cloudSyncUrl, { cache: 'no-store' });
-      if (!res.ok) return current;
-      const remote = await res.json();
-      if (remote && typeof remote === 'object' && Array.isArray(remote.products)) {
-        const merged = { ...cloneDefault(), ...remote };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: merged }));
-        return merged;
+      const res = await fetch('./data/store-data.json?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const published = await res.json();
+        if (published && Array.isArray(published.products)) {
+          const merged = normalize({
+            ...published,
+            // Preserve any local orders/inquiries created in this browser session
+            orders: current.orders.length ? current.orders : (published.orders || []),
+            inquiries: current.inquiries.length ? current.inquiries : (published.inquiries || []),
+          });
+          if (merged.updatedAt !== current.updatedAt) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: merged }));
+          }
+          return merged;
+        }
       }
     } catch {
-      /* keep local cache when offline */
+      /* optional file not present */
     }
+
     return current;
   }
 
@@ -193,8 +268,7 @@
       .replace(/^-+|-+$/g, '') || 'item-' + Date.now();
   }
 
-  // Compress uploaded local image cleanly so it fits comfortably in localStorage
-  function compressImageFile(file, maxSize = 960, quality = 0.84) {
+  function compressImageFile(file, maxSize = 900, quality = 0.82) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Could not read file'));
@@ -272,12 +346,50 @@
     return entry;
   }
 
+  // Optional direct publish of catalog & photos to Customer GitHub repository
+  async function publishToCustomerGitHub(token, repo = 'irfansm07/maha-panchaloha') {
+    const data = load();
+    const publicPayload = {
+      updatedAt: Date.now(),
+      sitePhotos: data.sitePhotos,
+      categories: data.categories,
+      products: data.products,
+    };
+    const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(publicPayload, null, 2))));
+    const apiUrl = `https://api.github.com/repos/${repo}/contents/data/store-data.json`;
+    let sha;
+    const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${token}` } });
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha;
+    }
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: 'chore(admin): publish updated jewellery photos and catalog',
+        content: contentB64,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    if (!putRes.ok) {
+      const errText = await putRes.text();
+      throw new Error(errText || 'GitHub publish failed');
+    }
+    return true;
+  }
+
   window.MahaStore = {
     STORAGE_KEY,
     DEFAULT_DATA,
     load,
     save,
     pullCloudSync,
+    getSyncState: () => syncState,
+    publishToCustomerGitHub,
     reset,
     slugify,
     compressImageFile,

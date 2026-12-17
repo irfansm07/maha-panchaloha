@@ -63,10 +63,12 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
-  // Apply brand crest if customized in Admin
-  if (storeData.sitePhotos?.brandLogo) {
-    $$('.js-brand-logo').forEach((img) => { img.src = storeData.sitePhotos.brandLogo; });
+  function applySitePhotos() {
+    if (storeData.sitePhotos?.brandLogo) {
+      $$('.js-brand-logo').forEach((img) => { img.src = storeData.sitePhotos.brandLogo; });
+    }
   }
+  applySitePhotos();
 
   // Option choices tailored to category
   function getOptionsForCategory(catId) {
@@ -413,25 +415,30 @@
     showToast(`Order ${savedOrder.id} confirmed! Thank you, ${savedOrder.customerName}.`);
   });
 
-  // Live sync if Admin updates slots/categories
+  function syncFromStore() {
+    storeData = window.MahaStore.load();
+    applySitePhotos();
+    renderFilterBar();
+    renderCategorySections();
+  }
+
+  // Live sync if Admin updates slots/categories/photos
   window.addEventListener('storage', (e) => {
-    if (e.key === window.MahaStore.STORAGE_KEY) {
-      storeData = window.MahaStore.load();
-      renderFilterBar();
-      renderCategorySections();
-    }
+    if (e.key === window.MahaStore.STORAGE_KEY) syncFromStore();
     if (e.key === CART_KEY) {
       cart = loadCart();
       renderCart();
     }
   });
+  window.addEventListener('mp-store-updated', syncFromStore);
+  window.addEventListener('focus', () => window.MahaStore.pullCloudSync());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) window.MahaStore.pullCloudSync();
+  });
+  setInterval(() => window.MahaStore.pullCloudSync(), 3000);
 
   renderFilterBar();
   renderCategorySections();
   renderCart();
-  window.MahaStore.pullCloudSync().then(() => {
-    storeData = window.MahaStore.load();
-    renderFilterBar();
-    renderCategorySections();
-  });
+  window.MahaStore.pullCloudSync();
 })();

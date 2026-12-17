@@ -713,9 +713,15 @@
     if (e.key === window.MahaStore.STORAGE_KEY) refreshAllFromStore();
   });
   window.addEventListener('mp-store-updated', () => {
-    storeData = window.MahaStore.load();
-    applySitePhotos();
+    refreshAllFromStore();
   });
+
+  // Auto-sync when customer returns to tab or while browsing locally
+  window.addEventListener('focus', () => window.MahaStore.pullCloudSync());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) window.MahaStore.pullCloudSync();
+  });
+  setInterval(() => window.MahaStore.pullCloudSync(), 3000);
 
   // Scroll Reveal
   const obs = new IntersectionObserver((entries) => {

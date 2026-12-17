@@ -681,13 +681,16 @@
     }
   }
 
-  renderSubjectPills();
-  window.addEventListener('storage', () => {
+  function refreshCoinFromStore() {
     SUBJECTS = buildSubjects();
     if (!SUBJECTS[activeSubjectKey]) activeSubjectKey = 'crest';
     renderSubjectPills();
     strikeCoin(activeSubjectKey);
-  });
+  }
+
+  renderSubjectPills();
+  window.addEventListener('storage', refreshCoinFromStore);
+  window.addEventListener('mp-store-updated', refreshCoinFromStore);
 
   metalGroup?.querySelectorAll('[data-coin-metal]').forEach((btn) => {
     btn.addEventListener('click', () => {
