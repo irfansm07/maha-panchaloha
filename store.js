@@ -1,7 +1,7 @@
 /* ==========================================================================
-   MAHA PANCHALOHA — Cross-Website Live Store Engine
-   Synchronizes Categories, Jewellery Slots, Multi-Photos, Site Media,
-   Customer Orders & Inquiries across the Customer Site and Founders Admin.
+   MAHA PANCHALOHA — Permanent Supabase Cloud + Local Cache Store Engine
+   Uses Supabase Publishable Key (never embed secret keys in browser code!)
+   Tables: maison_store, maison_orders, maison_inquiries + Storage: maha-photos
    ========================================================================== */
 
 (function () {
@@ -10,10 +10,14 @@
   const STORAGE_KEY = 'mp_maison_store_v2';
   const LOCAL_SYNC_URL = 'http://127.0.0.1:8789/api/store';
 
+  const SUPABASE_URL = 'https://lzprnegfvuazwksdfnzp.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_0IhxDW-szaa_BdixpqMXVQ_Wn2fVUHf';
+  const STORAGE_BUCKET = 'maha-photos';
+
   const DEFAULT_DATA = {
     pin: '2026',
     updatedAt: 1,
-    customerSiteUrl: 'http://127.0.0.1:8787/',
+    customerSiteUrl: 'https://irfansm07.github.io/maha-panchaloha/',
     cloudSyncUrl: '',
     sitePhotos: {
       brandLogo: 'assets/brand-logo.jpg',
@@ -116,21 +120,26 @@
     inquiries: [],
   };
 
-  let syncState = 'checking'; // 'live' | 'local'
+  let syncState = 'checking'; // 'supabase' | 'setup-needed' | 'live' | 'local'
+
+  function sbHeaders(extra = {}) {
+    return {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      ...extra,
+    };
+  }
+
+  function setSyncState(state) {
+    if (syncState !== state) {
+      syncState = state;
+      window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+    }
+  }
 
   function isLocalHost() {
     return typeof location !== 'undefined' &&
       (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
-  }
-
-  function getSyncEndpoint(data) {
-    if (data && data.cloudSyncUrl && /^https?:\/\//i.test(data.cloudSyncUrl)) {
-      return data.cloudSyncUrl.trim();
-    }
-    if (isLocalHost()) {
-      return LOCAL_SYNC_URL;
-    }
-    return '';
   }
 
   function cloneDefault() {
@@ -165,6 +174,68 @@
     }
   }
 
+  function mapOrderFromDb(row) {
+    return {
+      id: row.id,
+      createdAt: row.created_at,
+      customerName: row.customer_name,
+      phone: row.phone,
+      address: row.address,
+      note: row.note || '',
+      items: Array.isArray(row.items) ? row.items : [],
+      totalInr: Number(row.total_inr || 0),
+      totalUsd: Number(row.total_usd || 0),
+      status: row.status || 'New',
+    };
+  }
+
+  function mapInquiryFromDb(row) {
+    return {
+      id: row.id,
+      createdAt: row.created_at,
+      type: row.type || 'Message',
+      name: row.name,
+      phone: row.phone,
+      orderRef: row.order_ref || '',
+      message: row.message,
+      status: row.status || 'Open',
+      adminReply: row.admin_reply || '',
+    };
+  }
+
+  async function saveCatalogToSupabase(next) {
+    const catalogPayload = {
+      pin: next.pin,
+      customerSiteUrl: next.customerSiteUrl,
+      cloudSyncUrl: next.cloudSyncUrl,
+      sitePhotos: next.sitePhotos,
+      categories: next.categories,
+      products: next.products,
+    };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/maison_store?on_conflict=id`, {
+      method: 'POST',
+      headers: sbHeaders({
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      }),
+      body: JSON.stringify({
+        id: 'main',
+        data: catalogPayload,
+        updated_at: next.updatedAt,
+      }),
+      keepalive: true,
+    });
+    if (res.status === 404) {
+      setSyncState('setup-needed');
+      return false;
+    }
+    if (res.ok) {
+      setSyncState('supabase');
+      return true;
+    }
+    return false;
+  }
+
   function save(data, options = {}) {
     try {
       const next = normalize(data);
@@ -174,22 +245,19 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: next }));
 
-      const endpoint = getSyncEndpoint(next);
-      if (endpoint && !options.skipRemotePut) {
-        fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(next),
-          keepalive: true,
-        })
-          .then((res) => {
-            syncState = res.ok ? 'live' : 'local';
-            window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
-          })
-          .catch(() => {
-            syncState = 'local';
-            window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
-          });
+      if (!options.skipRemotePut) {
+        // 1. Save catalog permanently to Supabase
+        saveCatalogToSupabase(next).catch(() => {});
+
+        // 2. Also mirror to local sync if running locally
+        if (isLocalHost()) {
+          fetch(LOCAL_SYNC_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(next),
+            keepalive: true,
+          }).catch(() => {});
+        }
       }
       return true;
     } catch (err) {
@@ -200,14 +268,54 @@
 
   async function pullCloudSync() {
     const current = load();
-    const endpoint = getSyncEndpoint(current);
+    let supabaseReady = false;
 
-    if (endpoint) {
+    try {
+      const [storeRes, ordersRes, inqRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/maison_store?id=eq.main&select=*`, { headers: sbHeaders(), cache: 'no-store' }),
+        fetch(`${SUPABASE_URL}/rest/v1/maison_orders?select=*&order=created_at.desc`, { headers: sbHeaders(), cache: 'no-store' }),
+        fetch(`${SUPABASE_URL}/rest/v1/maison_inquiries?select=*&order=created_at.desc`, { headers: sbHeaders(), cache: 'no-store' }),
+      ]);
+
+      if (storeRes.status === 404) {
+        setSyncState('setup-needed');
+      } else if (storeRes.ok) {
+        supabaseReady = true;
+        setSyncState('supabase');
+        const rows = await storeRes.json();
+        const remoteOrders = ordersRes.ok ? (await ordersRes.json()).map(mapOrderFromDb) : current.orders;
+        const remoteInquiries = inqRes.ok ? (await inqRes.json()).map(mapInquiryFromDb) : current.inquiries;
+
+        if (!rows.length) {
+          // Seed Supabase on very first connection
+          await saveCatalogToSupabase(current);
+        }
+
+        const remoteCatalog = rows.length ? rows[0].data : {};
+        const remoteUpdatedAt = rows.length ? Number(rows[0].updated_at || current.updatedAt) : current.updatedAt;
+        const merged = normalize({
+          ...current,
+          ...remoteCatalog,
+          updatedAt: remoteUpdatedAt,
+          orders: remoteOrders,
+          inquiries: remoteInquiries,
+        });
+
+        if (JSON.stringify(merged) !== JSON.stringify(current)) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: merged }));
+        }
+        return merged;
+      }
+    } catch {
+      /* fallback to local sync below */
+    }
+
+    if (!supabaseReady && isLocalHost()) {
       try {
-        const res = await fetch(endpoint, { cache: 'no-store' });
+        const res = await fetch(LOCAL_SYNC_URL, { cache: 'no-store' });
         if (res.ok) {
-          syncState = 'live';
-          window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+          if (syncState !== 'setup-needed') setSyncState('live');
           const remote = await res.json();
           if (remote && typeof remote === 'object' && Array.isArray(remote.products)) {
             const merged = normalize(remote);
@@ -216,39 +324,11 @@
               window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: merged }));
             }
             return merged;
-          } else {
-            // Seed empty live sync endpoint with current store
-            save(current, { preserveTimestamp: true });
           }
-          return current;
         }
       } catch {
-        syncState = 'local';
-        window.dispatchEvent(new CustomEvent('mp-sync-status', { detail: syncState }));
+        if (syncState !== 'setup-needed') setSyncState('local');
       }
-    }
-
-    // Fallback: static published JSON on Customer GitHub Pages (./data/store-data.json)
-    try {
-      const res = await fetch('./data/store-data.json?t=' + Date.now(), { cache: 'no-store' });
-      if (res.ok) {
-        const published = await res.json();
-        if (published && Array.isArray(published.products)) {
-          const merged = normalize({
-            ...published,
-            // Preserve any local orders/inquiries created in this browser session
-            orders: current.orders.length ? current.orders : (published.orders || []),
-            inquiries: current.inquiries.length ? current.inquiries : (published.inquiries || []),
-          });
-          if (merged.updatedAt !== current.updatedAt) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-            window.dispatchEvent(new CustomEvent('mp-store-updated', { detail: merged }));
-          }
-          return merged;
-        }
-      }
-    } catch {
-      /* optional file not present */
     }
 
     return current;
@@ -268,7 +348,7 @@
       .replace(/^-+|-+$/g, '') || 'item-' + Date.now();
   }
 
-  function compressImageFile(file, maxSize = 900, quality = 0.82) {
+  function compressImageToBlob(file, maxSize = 960, quality = 0.84) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Could not read file'));
@@ -290,9 +370,9 @@
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          canvas.toBlob((blob) => resolve({ blob, dataUrl }), 'image/jpeg', quality);
         };
         img.src = reader.result;
       };
@@ -300,11 +380,34 @@
     });
   }
 
+  async function compressImageFile(file, maxSize = 960, quality = 0.84) {
+    const { blob, dataUrl } = await compressImageToBlob(file, maxSize, quality);
+    // Try uploading permanently to Supabase Storage bucket `maha-photos`
+    if (blob) {
+      const fileName = `mp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      try {
+        const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${fileName}`, {
+          method: 'POST',
+          headers: sbHeaders({
+            'Content-Type': 'image/jpeg',
+            'x-upsert': 'true',
+          }),
+          body: blob,
+        });
+        if (upRes.ok) {
+          return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${fileName}`;
+        }
+      } catch {
+        /* fallback to compressed dataUrl when bucket not yet created */
+      }
+    }
+    return dataUrl;
+  }
+
   function addOrder(orderInput) {
     const data = load();
-    const num = 1001 + data.orders.length;
     const order = {
-      id: 'MP-' + num,
+      id: 'MP-' + String(Date.now()).slice(-6),
       createdAt: new Date().toISOString(),
       customerName: orderInput.customerName.trim(),
       phone: orderInput.phone.trim(),
@@ -324,14 +427,58 @@
     };
     data.orders.unshift(order);
     save(data);
+
+    // Save permanently to Supabase `maison_orders`
+    fetch(`${SUPABASE_URL}/rest/v1/maison_orders`, {
+      method: 'POST',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        id: order.id,
+        created_at: order.createdAt,
+        customer_name: order.customerName,
+        phone: order.phone,
+        address: order.address,
+        note: order.note,
+        items: order.items,
+        total_inr: order.totalInr,
+        total_usd: order.totalUsd,
+        status: order.status,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+
     return order;
+  }
+
+  function updateOrderStatus(orderId, status) {
+    const data = load();
+    const order = data.orders.find((o) => o.id === orderId);
+    if (!order) return;
+    order.status = status;
+    save(data);
+
+    fetch(`${SUPABASE_URL}/rest/v1/maison_orders?id=eq.${encodeURIComponent(orderId)}`, {
+      method: 'PATCH',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status }),
+    }).catch(() => {});
+  }
+
+  function deleteOrder(orderId) {
+    const data = load();
+    data.orders = data.orders.filter((o) => o.id !== orderId);
+    save(data);
+
+    fetch(`${SUPABASE_URL}/rest/v1/maison_orders?id=eq.${encodeURIComponent(orderId)}`, {
+      method: 'DELETE',
+      headers: sbHeaders(),
+    }).catch(() => {});
   }
 
   function addInquiry(inqInput) {
     const data = load();
-    const num = 101 + data.inquiries.length;
     const entry = {
-      id: 'INQ-' + num,
+      id: 'INQ-' + String(Date.now()).slice(-6),
       createdAt: new Date().toISOString(),
       type: inqInput.type || 'Message',
       name: inqInput.name.trim(),
@@ -343,57 +490,73 @@
     };
     data.inquiries.unshift(entry);
     save(data);
+
+    // Save permanently to Supabase `maison_inquiries`
+    fetch(`${SUPABASE_URL}/rest/v1/maison_inquiries`, {
+      method: 'POST',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        id: entry.id,
+        created_at: entry.createdAt,
+        type: entry.type,
+        name: entry.name,
+        phone: entry.phone,
+        order_ref: entry.orderRef,
+        message: entry.message,
+        status: entry.status,
+        admin_reply: entry.adminReply,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+
     return entry;
   }
 
-  // Optional direct publish of catalog & photos to Customer GitHub repository
-  async function publishToCustomerGitHub(token, repo = 'irfansm07/maha-panchaloha') {
+  function updateInquiry(inqId, patch) {
     const data = load();
-    const publicPayload = {
-      updatedAt: Date.now(),
-      sitePhotos: data.sitePhotos,
-      categories: data.categories,
-      products: data.products,
-    };
-    const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(publicPayload, null, 2))));
-    const apiUrl = `https://api.github.com/repos/${repo}/contents/data/store-data.json`;
-    let sha;
-    const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${token}` } });
-    if (getRes.ok) {
-      const existing = await getRes.json();
-      sha = existing.sha;
-    }
-    const putRes = await fetch(apiUrl, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        message: 'chore(admin): publish updated jewellery photos and catalog',
-        content: contentB64,
-        ...(sha ? { sha } : {}),
-      }),
-    });
-    if (!putRes.ok) {
-      const errText = await putRes.text();
-      throw new Error(errText || 'GitHub publish failed');
-    }
-    return true;
+    const entry = data.inquiries.find((i) => i.id === inqId);
+    if (!entry) return;
+    if (patch.status !== undefined) entry.status = patch.status;
+    if (patch.adminReply !== undefined) entry.adminReply = patch.adminReply;
+    save(data);
+
+    const dbPatch = {};
+    if (patch.status !== undefined) dbPatch.status = patch.status;
+    if (patch.adminReply !== undefined) dbPatch.admin_reply = patch.adminReply;
+    fetch(`${SUPABASE_URL}/rest/v1/maison_inquiries?id=eq.${encodeURIComponent(inqId)}`, {
+      method: 'PATCH',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(dbPatch),
+    }).catch(() => {});
+  }
+
+  function deleteInquiry(inqId) {
+    const data = load();
+    data.inquiries = data.inquiries.filter((i) => i.id !== inqId);
+    save(data);
+
+    fetch(`${SUPABASE_URL}/rest/v1/maison_inquiries?id=eq.${encodeURIComponent(inqId)}`, {
+      method: 'DELETE',
+      headers: sbHeaders(),
+    }).catch(() => {});
   }
 
   window.MahaStore = {
     STORAGE_KEY,
+    SUPABASE_URL,
     DEFAULT_DATA,
     load,
     save,
     pullCloudSync,
     getSyncState: () => syncState,
-    publishToCustomerGitHub,
     reset,
     slugify,
     compressImageFile,
     addOrder,
+    updateOrderStatus,
+    deleteOrder,
     addInquiry,
+    updateInquiry,
+    deleteInquiry,
   };
 })();
